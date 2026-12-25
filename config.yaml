@@ -1,0 +1,278 @@
+# Pronunciator Configuration
+# All thresholds, model IDs, and accent-tolerance costs live here so Phase 3
+# can tune them directly from eval results without changing application code.
+
+model:
+  # Primary model: 392-token multilingual espeak IPA (includes ʈ, ɖ, t̪, tʰ, dʰ, ʋ, ɾ, eː, oː)
+  # Alternative to benchmark alongside in Phase 1/2: "mrrubino/wav2vec2-large-xlsr-53-l2-arctic-phoneme"
+  model_id: "facebook/wav2vec2-lv-60-espeak-cv-ft"
+  revision: "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4"
+  device_preference: "auto" # "auto" (CUDA with auto-CPU fallback) | "cuda" | "cpu"
+  use_fp16_on_cuda: true    # Cuts 317M-param VRAM from ~1.3 GB to ~0.7 GB (fits 4 GB RTX 3050 easily)
+  max_audio_seconds: 6.0
+  min_audio_seconds: 0.15
+
+  # CTC vocabulary masking: restrict decoding to English IPA + Indian-English variants
+  # Options: false (unrestricted) | true (mask non-allowed logits before decoding)
+  restrict_vocab: true
+  # Allowed IPA tokens (verified present in facebook/wav2vec2-lv-60-espeak-cv-ft;
+  # CTC special tokens <pad>, [PAD], <s>, </s>, <unk>, [UNK], |, space are always kept)
+  allowed_ipa_tokens:
+    # Core English IPA (CMUdict + espeak)
+    - "a"
+    - "b"
+    - "d"
+    - "e"
+    - "f"
+    - "h"
+    - "i"
+    - "j"
+    - "k"
+    - "l"
+    - "m"
+    - "n"
+    - "o"
+    - "p"
+    - "s"
+    - "t"
+    - "u"
+    - "v"
+    - "w"
+    - "z"
+    - "æ"
+    - "ð"
+    - "ŋ"
+    - "ɑ"
+    - "ɑː"
+    - "ɔ"
+    - "ɔː"
+    - "ɚ"
+    - "ɜ"
+    - "ɜː"
+    - "ə"
+    - "ɛ"
+    - "ɡ"
+    - "ɪ"
+    - "iː"
+    - "ɹ"
+    - "ʃ"
+    - "ʊ"
+    - "uː"
+    - "ʌ"
+    - "ʒ"
+    - "θ"
+    - "tʃ"
+    - "dʒ"
+    - "aɪ"
+    - "eɪ"
+    - "oʊ"
+    - "əʊ"
+    - "aʊ"
+    - "ɔɪ"
+    - "əl"
+    - "ɑːɹ"
+    - "ɔːɹ"
+    - "oːɹ"
+    - "ɛɹ"
+    - "ɪɹ"
+    - "ʊɹ"
+    - "aɪɚ"
+    - "aɪə"
+    - "iə"
+    - "ʊə"
+    - "eə"
+    - "ju"
+    - "ɒ"
+    - "ɐ"
+    - "ᵻ"
+    - "ɫ"
+    - "n̩"
+    - "l̩"
+    # Indian-English phonetic variants
+    - "ʈ"
+    - "ʈʰ"
+    - "ɖ"
+    - "ɖʰ"
+    - "t̪"
+    - "t̪ː"
+    - "tʰ"
+    - "th"
+    - "dʰ"
+    - "dʰː"
+    - "pʰ"
+    - "ph"
+    - "kʰ"
+    - "kh"
+    - "bʰ"
+    - "ɡʰ"
+    - "tʃʰ"
+    - "ʋ"
+    - "ɾ"
+    - "ɽ"
+    - "ɳ"
+    - "ɭ"
+    - "eː"
+    - "oː"
+    - "æː"
+    - "r"
+
+audio:
+  target_sample_rate: 16000
+  vad_trim_enabled: true
+  vad_top_db: 28.0          # Trim silence quieter than top_db below peak
+  vad_pad_ms: 80            # Keep 80ms padding around speech edges so plosives/fricatives aren't clipped
+  min_rms: 0.003            # Reject near-silent recordings
+
+scoring:
+  # Tunable starting values (will be calibrated in Phase 3 against eval sets)
+  pass_threshold: 75.0
+  critical_error_score_cap: 72.0   # Applied when at least one 'fix' phoneme occurs
+  critical_cost_threshold: 0.85    # Substitution/deletion cost >= this counts as 'fix'
+  accent_cost_threshold: 0.05      # Cost in [accent_cost_threshold, critical_cost_threshold) counts as 'accent_ok'
+  not_recognized_threshold: 25.0   # Raw score below this (or empty recognition) returns 'not_recognized'
+  not_recognized_message: "That didn't sound like {word}. Try again."
+  insertion_cost: 0.65
+  deletion_cost: 1.0
+  default_substitution_cost: 1.0
+  default_substitution_tip: "Expected /{exp}/, heard /{hrd}/."
+  default_insertion_tip: "Extra sound /{heard}/ heard."
+  default_deletion_tip: "Missing /{exp}/ sound."
+
+  # Vowel inventory & contextual phoneme rules
+  vowels:
+    - "a"
+    - "æ"
+    - "æː"
+    - "ɑ"
+    - "ɑː"
+    - "ɒ"
+    - "ʌ"
+    - "ɐ"
+    - "ə"
+    - "ɚ"
+    - "ɜ"
+    - "ɜː"
+    - "ɛ"
+    - "e"
+    - "eː"
+    - "eɪ"
+    - "ɪ"
+    - "i"
+    - "iː"
+    - "ᵻ"
+    - "ɔ"
+    - "ɔː"
+    - "ɔɪ"
+    - "o"
+    - "oː"
+    - "oʊ"
+    - "əʊ"
+    - "ʊ"
+    - "u"
+    - "uː"
+    - "aɪ"
+    - "aʊ"
+  rhotic_phonemes: ["ɹ", "r"]
+  non_rhotic_r_deletion_cost: 0.15
+  non_rhotic_r_deletion_tip: "Non-rhotic /{exp}/ after vowel (understood in Indian/British English; pronounce /{exp}/ gently for General American)."
+
+  # Epenthetic vowel insertions common in Indian English before/inside s+C clusters (e.g. school -> iskool / sakool)
+  initial_sc_consonants: ["k", "p", "t", "m", "n", "l", "w", "f"]
+  epenthetic_vowels: ["ɪ", "ə", "i", "ɛ", "e"]
+  epenthetic_insertion_cost: 0.85
+  epenthetic_before_sc_tip: "Extra vowel /{heard}/ heard before /s/ cluster. Start smoothly on the 'sss' sound without an 'i' before it."
+  epenthetic_inside_sc_tip: "Extra vowel /{heard}/ heard inside /s/ cluster. Blend /s/ smoothly into the next consonant without adding a vowel between them."
+
+  # Extra trailing vowel after a word-final consonant (e.g. ship -> ship-uh)
+  final_vowel_insertion_cost: 0.85
+  final_vowel_insertion_tip: "Extra vowel /{heard}/ heard after final /{prev}/. Finish cleanly on /{prev}/ without adding a trailing vowel."
+
+accent_tolerance:
+  # Exact / transcription equivalences (cost = 0.0 -> status: 'ok')
+  # Note: vowel length (ː) is normalized during rule lookup so long ARPAbet vowels (ɑː, ɜː, ɔː, iː, uː) match short equivalents.
+  equivalences:
+    - ["ɹ", "r"]
+    - ["ɾ", "ɹ"]
+    - ["i", "iː"]
+    - ["u", "uː"]
+    - ["ɑ", "ɑː"]
+    - ["ɔ", "ɔː"]
+    - ["ɜ", "ɜː"]
+    - ["ɜ", "ɚ"]
+    - ["ɚ", "ə"]
+    - ["a", "ɑ"]
+    - ["ɒ", "ɑ"]
+    - ["ɒ", "ɔ"]
+    - ["ʌ", "ə"]
+    - ["ʌ", "ɐ"]
+    - ["ɐ", "ə"]
+    - ["ᵻ", "ɪ"]
+    - ["ɛ", "e"]
+    - ["æ", "æː"]
+
+  # Acceptable Indian English variations (status: 'accent_ok', optional soft tip, never fail)
+  # Format: [expected_ipa, heard_ipa, cost, soft_tip]
+  acceptable_variations:
+    # Dental stops [t̪ʰ]/[d̪] (mapped by acoustic model as t/t̪/ʈ or d/d̪/ɖ) for TH sounds
+    - ["θ", "t", 0.20, "Clear dental 't' heard for /θ/ (understood in Indian English; try placing tongue tip lightly between teeth for /θ/)."]
+    - ["θ", "t̪", 0.15, "Clear dental 't' heard for /θ/ (understood in Indian English; try gentle airflow between teeth for /θ/)."]
+    - ["θ", "t̪ː", 0.15, "Clear dental 't' heard for /θ/ (understood in Indian English; try gentle airflow between teeth for /θ/)."]
+    - ["θ", "tʰ", 0.15, "Clear aspirated 'th' stop heard for /θ/ (understood in Indian English; try continuous airflow for /θ/)."]
+    - ["θ", "th", 0.15, "Clear aspirated 'th' stop heard for /θ/ (understood in Indian English; try continuous airflow for /θ/)."]
+    - ["θ", "ʈ", 0.25, "Stop heard for /θ/; try softening with tongue tip between teeth."]
+    - ["θ", "ʈʰ", 0.25, "Stop heard for /θ/; try softening with tongue tip between teeth."]
+    - ["ð", "d", 0.20, "Clear dental 'd' heard for /ð/ (understood in Indian English; try vibrating with tongue tip between teeth for /ð/)."]
+    - ["ð", "dʰ", 0.20, "Clear aspirated dental 'd' heard for /ð/ (understood in Indian English; try gentle voiced airflow for /ð/)."]
+    - ["ð", "ɖ", 0.25, "Stop heard for /ð/; try softening with tongue tip between teeth."]
+    - ["ð", "ɖʰ", 0.25, "Stop heard for /ð/; try softening with tongue tip between teeth."]
+
+    # Retroflex / alveolar stop & tap variants
+    - ["t", "ʈ", 0.10, "Retroflex /ʈ/ for /t/ (standard Indian English accent)."]
+    - ["t", "ʈʰ", 0.10, "Aspirated retroflex /ʈʰ/ for /t/ (standard Indian English accent)."]
+    - ["t", "t̪", 0.10, "Dental /t̪/ for /t/ (standard Indian English accent)."]
+    - ["t", "t̪ː", 0.10, "Dental /t̪ː/ for /t/ (standard Indian English accent)."]
+    - ["t", "tʰ", 0.05, null]
+    - ["t", "th", 0.05, null]
+    - ["d", "ɖ", 0.10, "Retroflex /ɖ/ for /d/ (standard Indian English accent)."]
+    - ["d", "ɖʰ", 0.10, "Aspirated retroflex /ɖʰ/ for /d/ (standard Indian English accent)."]
+    - ["d", "dʰ", 0.10, "Aspirated /dʰ/ for /d/ (standard Indian English accent)."]
+    - ["p", "pʰ", 0.05, null]
+    - ["k", "kʰ", 0.05, null]
+    - ["t", "ɾ", 0.10, "Tapped /ɾ/ for /t/ (standard intervocalic flap)."]
+    - ["d", "ɾ", 0.10, "Tapped /ɾ/ for /d/ (standard intervocalic flap)."]
+    - ["ɹ", "ɾ", 0.15, "Tapped 'r' (standard Indian English accent)."]
+
+    # Monophthongized vowels / unreduced schwa / British-Indian diphthongs
+    - ["eɪ", "eː", 0.15, "Long pure /eː/ for /eɪ/ (standard Indian English accent)."]
+    - ["eɪ", "e", 0.15, "Pure /e/ for /eɪ/ (standard Indian English accent)."]
+    - ["oʊ", "oː", 0.15, "Long pure /oː/ for /oʊ/ (standard Indian English accent)."]
+    - ["oʊ", "o", 0.15, "Pure /o/ for /oʊ/ (standard Indian English accent)."]
+    - ["oʊ", "əʊ", 0.05, "Standard /əʊ/ realization for /oʊ/."]
+    - ["ə", "ʌ", 0.10, null]
+    - ["ə", "ɛ", 0.15, null]
+    - ["ə", "ɪ", 0.15, null]
+    - ["ɜ", "ə", 0.10, null]
+
+    # Labiodental approximant /ʋ/ for /v/ or /w/ (common in Indian English)
+    - ["v", "ʋ", 0.15, "Labiodental approximant /ʋ/ for /v/ (clear Indian English realization)."]
+    - ["w", "ʋ", 0.15, "Labiodental approximant /ʋ/ for /w/ (understood in Indian English; round both lips slightly more for /w/)."]
+
+  # Explicit meaning-changing / high-impact errors (cost = 1.0 -> status: 'fix')
+  # Format: [expected_ipa, heard_ipa, cost, tip]
+  critical_errors:
+    - ["tʃ", "t", 1.0, "Heard /t/ instead of /tʃ/ (like 'tip' instead of 'chip'). Release with a 'sh' burst after the stop."]
+    - ["t", "tʃ", 1.0, "Heard /tʃ/ ('ch') instead of /t/ (like 'chip' instead of 'tip'). Release cleanly without a 'sh' burst."]
+    - ["θ", "s", 1.0, "Heard /s/ instead of /θ/ (like 'sink' instead of 'think'). Place tongue tip gently between teeth and blow air."]
+    - ["θ", "f", 1.0, "Heard /f/ instead of /θ/. Use your tongue tip against upper teeth, not your bottom lip."]
+    - ["ð", "z", 1.0, "Heard /z/ instead of /ð/. Place tongue tip gently between teeth and voice the sound."]
+    - ["v", "w", 1.0, "Heard /w/ instead of /v/ (like 'wine' instead of 'vine'). Lightly touch top teeth to bottom lip."]
+    - ["w", "v", 1.0, "Heard /v/ instead of /w/ (like 'vine' instead of 'wine'). Round both lips without touching teeth."]
+    - ["ʃ", "s", 1.0, "Heard /s/ instead of /ʃ/ (like 'sip' instead of 'ship'). Round lips slightly and pull tongue back."]
+    - ["s", "ʃ", 1.0, "Heard /ʃ/ instead of /s/ (like 'ship' instead of 'sip'). Keep tongue forward and lips unrounded."]
+    - ["z", "s", 1.0, "Heard /s/ instead of /z/ (like 'sue' instead of 'zoo'). Turn on vocal cord vibration."]
+    - ["z", "dʒ", 1.0, "Heard /dʒ/ ('j') instead of /z/ (like 'joo' instead of 'zoo'). Keep airflow continuous without stopping the tongue."]
+    - ["ʒ", "z", 0.90, "Heard /z/ instead of /ʒ/. Pull tongue slightly back like 'sh' while voicing."]
+    - ["ʒ", "dʒ", 0.90, "Heard /dʒ/ instead of /ʒ/. Keep airflow smooth without a hard stop."]
+    - ["iː", "ɪ", 0.95, "Short /ɪ/ heard instead of long /iː/ (like 'ship' instead of 'sheep'). Hold the vowel slightly longer and tensely."]
+    - ["ɪ", "iː", 0.95, "Long /iː/ heard instead of short /ɪ/ (like 'sheep' instead of 'ship'). Relax your tongue and shorten the vowel."]
+    - ["æ", "ɛ", 0.95, "Heard /ɛ/ instead of /æ/ (like 'bet' instead of 'bat'). Drop your jaw lower and open wider."]

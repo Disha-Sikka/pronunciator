@@ -1,11 +1,41 @@
-cd D:\pronunciator
-cat >> .gitignore << 'EOF'
-# Python
+# Virtual environments
+.venv/
+venv/
 backend/venv/
-backend/__pycache__/
-backend/uploads/
 
-# Flutter
-mobile/pronounce_app/build/
-EOFmobile/pronounce_app/build/
+# Python caches
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Build outputs
 build/
+
+# Secrets & environment files
+.env
+.env.*
+*.env
+
+# Databases
+*.db
+
+# Model weights & caches
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.ckpt
+*.h5
+
+# Voice recordings & datasets
+*.wav
+*.mp3
+*.flac
+*.ogg
+*.m4a
+*.webm
+samples/*.wav
+backend/uploads/
+eval/data/
+eval/reports/
